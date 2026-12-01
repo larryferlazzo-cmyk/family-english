@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learn Together: Family English — Parent &amp; Child Co-Learning</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter (Adult/Dignified UI) & Nunito (Child Cards) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FAF8F5;
+      --card-white: #FFFFFF;
+      --ink-slate: #1E293B;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--ink-slate);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .child-font {
+      font-family: 'Nunito', 'Inter', system-ui, sans-serif;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-200">
+
+  <!-- Inline Toast Banner (Never uses browser alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
+
+  <!-- Main Wrapper -->
+  <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Header & Home Language / Audio Controls -->
+    <header class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-6 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-3xl" aria-hidden="true">👨‍👩‍👧‍👦</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Learn Together: Family English
+            </h1>
+          </div>
+          <p id="app-subtitle" class="text-slate-600 text-sm sm:text-base mt-1">
+            Practical everyday English for parents &amp; caregivers — plus interactive picture practice to lead with your child.
+          </p>
+        </div>
+
+        <!-- Family Stars & Printable Fridge Sheet -->
+        <div class="flex items-center gap-2.5">
+          <div class="bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-2xl flex items-center gap-1.5" title="Family stars earned together">
+            <span class="text-xl">⭐</span>
+            <span id="star-count" class="font-extrabold text-amber-900 text-lg">0</span>
+            <span class="text-xs font-bold text-amber-800 hidden sm:inline">Family Stars</span>
+          </div>
+          <button id="open-print-btn" type="button" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-semibold px-3.5 py-2.5 rounded-2xl text-sm transition flex items-center gap-1.5 cursor-pointer">
+            <span>🖨️</span>
+            <span class="hidden sm:inline">Print / Save PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scaffold Bar: Home Language Selector (Prominent for Parents) + Audio Speed -->
+      <div class="mt-5 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label for="lang-select" class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+            <span class="text-lg">🌐</span>
+            <span>Parent / Family Language:</span>
+          </label>
+          <select id="lang-select" class="bg-indigo-50/70 border border-indigo-200 text-slate-900 text-sm font-bold rounded-2xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+            <option value="es">Español (Spanish)</option>
+            <option value="ar">العربية (Arabic)</option>
+            <option value="zh">中文 (Mandarin Chinese)</option>
+            <option value="uk">Українська (Ukrainian)</option>
+            <option value="vi">Tiếng Việt (Vietnamese)</option>
+            <option value="prs">دری (Dari)</option>
+            <option value="ps">پښتو (Pashto)</option>
+            <option value="fr">Français (French)</option>
+            <option value="pt">Português (Portuguese)</option>
+            <option value="tl">Tagalog</option>
+            <option value="ko">한국어 (Korean)</option>
+            <option value="none">English Only</option>
+          </select>
+        </div>
+
+        <!-- Audio Speed Toggle -->
+        <div class="inline-flex bg-stone-100 p-1 rounded-2xl border border-stone-200/70" role="group" aria-label="Audio Speed">
+          <button id="btn-speed-slow" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            🐢 Slow &amp; Clear (0.75x)
+          </button>
+          <button id="btn-speed-normal" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            🐇 Normal (1.0x)
+          </button>
+        </div>
+      </div>
+
+      <!-- Parent Coaching & Welcome Card in Chosen Home Language -->
+      <div id="parent-coach-banner" class="mt-4 bg-indigo-50/80 border border-indigo-100 rounded-2xl p-4 text-slate-900">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl shrink-0 mt-0.5">💡</span>
+          <div class="w-full">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-800 mb-1" id="coach-header">
+              Family Coaching Tip
+            </p>
+            <p id="coach-body" class="text-sm sm:text-base font-medium leading-relaxed text-slate-800"></p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Step 1: Real-World Family Topic Selector -->
+    <section class="mb-6">
+      <div class="flex items-center justify-between mb-2.5 px-1">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Step 1: Choose an Everyday Family Topic</h2>
+        <span id="custom-badge" class="hidden bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Custom Teacher Lesson</span>
+      </div>
+      <div id="topic-pills" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+    </section>
+
+    <!-- Two-Generation Co-Learning Grid: Side-by-Side Adult Lane + Child Lane -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+
+      <!-- LANE A (Left / Top on mobile, 7 cols): ADULT & CAREGIVER PRACTICAL ENGLISH -->
+      <section class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1 rounded-lg">
+              🧑‍💼 Parent &amp; Caregiver Lane
+            </span>
+            <span class="text-xs font-semibold text-slate-500">Real-Life Adult Phrases</span>
+          </div>
+
+          <h2 id="topic-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span id="topic-emoji">🏫</span>
+            <span id="topic-title-text">Morning Routine &amp; School</span>
+          </h2>
+          <p id="topic-context" class="text-sm text-slate-600 mt-1 mb-4">
+            Useful English sentences for school drop-off, attendance, and talking with school staff.
+          </p>
+
+          <!-- Adult Phrases List -->
+          <div id="adult-phrases-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Parent-to-Child Conversation Bridge Box -->
+        <div class="mt-6 pt-4 border-t border-stone-100">
+          <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-amber-900 mb-1">
+              🗣️ Lead Your Child — Ask This Together:
+            </p>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5">
+              <div>
+                <p id="bridge-english" class="font-extrabold text-base sm:text-lg text-slate-900">
+                  "What do you need in your backpack today?"
+                </p>
+                <p id="bridge-translation" class="text-sm text-slate-700 font-medium mt-0.5"></p>
+              </div>
+              <button id="btn-speak-bridge" type="button" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-sm transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+                <span>🔊</span>
+                <span>Hear Question</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LANE B (Right / Bottom on mobile, 5 cols): CHILD PICTURE & SPEAKING LANE -->
+      <section class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-lg">
+              🧒 Child Practice Lane
+            </span>
+            <span class="text-xs font-semibold text-slate-500">Tap, Listen &amp; Answer</span>
+          </div>
+
+          <h3 class="child-font text-xl font-extrabold text-slate-900 mb-1">
+            Picture Words &amp; Answers
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 mb-4">
+            Tap a picture card to hear the word, then practice saying the answer sentence together!
+          </p>
+
+          <!-- 4 Child Picture Vocabulary Cards -->
+          <div id="child-cards-grid" class="grid grid-cols-2 gap-3 mb-4"></div>
+
+          <!-- Child Sentence Response Frame -->
+          <div class="bg-[#FAF8F5] border border-stone-200/90 rounded-2xl p-4">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+              Child's Answer Sentence:
+            </p>
+            <p id="child-sentence-display" class="child-font text-lg sm:text-xl font-extrabold text-slate-900 mb-3">
+              "I have my backpack and lunchbox."
+            </p>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-speak-child-sentence" type="button" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+                <span>🔊</span>
+                <span>Hear Answer</span>
+              </button>
+              <button id="btn-child-mic" type="button" class="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+                <span>🎙️</span>
+                <span id="child-mic-label">Say It Together</span>
+              </button>
+            </div>
+            <p id="child-mic-feedback" class="text-xs font-bold text-emerald-800 mt-2"></p>
+          </div>
+        </div>
+
+        <!-- Joint Family Star Completion Button -->
+        <div class="mt-5 pt-4 border-t border-stone-100">
+          <button id="btn-complete-family-topic" type="button" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-3 px-4 rounded-2xl text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+            <span>⭐</span>
+            <span>We Practiced Together! (+1 Family Star)</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Hidden Teacher Drawer -->
+    <footer class="mt-8">
+      <div class="text-center">
+        <button id="toggle-teacher-btn" type="button" class="text-xs font-bold text-slate-400 hover:text-slate-600 px-3 py-1.5 rounded-xl transition cursor-pointer">
+          👩‍🏫 Teacher Customize &amp; Family Class Link
+        </button>
+      </div>
+
+      <div id="teacher-drawer" class="hidden mt-3 bg-white rounded-3xl border border-stone-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+            <span>👩‍🏫</span>
+            <span>Teacher Family Lesson Customizer</span>
+          </h3>
+          <span class="text-xs text-slate-500">Creates a shareable link for ParentSquare, TalkingPoints, or Seesaw</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Family Topic Title</label>
+            <input id="t-title" type="text" placeholder="e.g., Parent-Teacher Conference" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Parent-to-Child Question</label>
+            <input id="t-question" type="text" placeholder="e.g., What is your favorite subject at school?" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">
+            Adult Practical Sentences (separated by | )
+          </label>
+          <input id="t-adult-phrases" type="text" placeholder="e.g., How is my child doing in class? | Please speak a little slower. | Thank you for helping my child." class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Child Picture Words (word:emoji, comma-separated)</label>
+            <input id="t-child-words" type="text" placeholder="e.g., reading:📖, math:🔢, art:🎨, friends:🤝" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Child Answer Sentence</label>
+            <input id="t-child-sentence" type="text" placeholder="e.g., My favorite subject is reading!" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="t-apply-btn" type="button" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 rounded-2xl text-sm transition cursor-pointer">
+            Preview Family Lesson
+          </button>
+          <button id="t-copy-link-btn" type="button" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-4 py-2.5 rounded-2xl text-sm transition flex items-center gap-1.5 cursor-pointer">
+            <span>🔗</span>
+            <span>Copy Family Link</span>
+          </button>
+          <button id="t-reset-btn" type="button" class="text-xs font-bold text-slate-500 hover:text-rose-600 px-3 py-2 cursor-pointer">
+            Reset Built-in Topics
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Print / Save PDF Modal (Side-by-Side Family Fridge Sheet & Practice Log) -->
+  <div id="print-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4 mb-4 no-print">
+        <h3 class="font-extrabold text-lg sm:text-xl text-slate-900">🖨️ Printable Family Practice &amp; Fridge Sheet</h3>
+        <div class="flex items-center gap-2">
+          <button id="trigger-print-btn" type="button" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-sm shadow-sm transition cursor-pointer">
+            Print / Save as PDF
+          </button>
+          <button id="close-print-btn" type="button" class="bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-sm transition cursor-pointer">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Family Name Input -->
+      <div class="no-print bg-stone-50 border border-stone-200/80 rounded-2xl p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+          <label for="family-name-input" class="text-xs font-extrabold uppercase tracking-wider text-slate-600 whitespace-nowrap">
+            Family / Student Name:
+          </label>
+          <input id="family-name-input" type="text" placeholder="Optional name for printout..." class="w-full bg-white border border-stone-300 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <span class="text-xs font-bold text-amber-800">⭐ Family Stars Earned: <span id="modal-star-count">0</span></span>
+      </div>
+
+      <!-- Printable Area -->
+      <div id="print-area" class="text-slate-900">
+        <div class="flex justify-between items-end border-b-2 border-slate-800 pb-3 mb-5">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Learn Together: Family English</p>
+            <h2 id="p-topic-title" class="text-2xl font-extrabold mt-0.5">Morning Routine &amp; School</h2>
+          </div>
+          <div class="text-sm text-right">
+            <p>Family / Student: <span id="p-family-display" class="font-bold">_____________________</span></p>
+            <p class="mt-1">Date: <span id="p-date-display"></span></p>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Two-Column Layout on Paper -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
+          <!-- Left Column: Adult Everyday Phrases -->
+          <div class="border border-slate-300 rounded-xl p-4">
+            <h3 class="font-extrabold text-xs uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-2 mb-3">
+              🧑‍💼 Parent &amp; Caregiver Everyday English
+            </h3>
+            <ul id="p-adult-list" class="space-y-3 text-sm"></ul>
+          </div>
+
+          <!-- Right Column: Child Picture Words & Conversation -->
+          <div class="border border-slate-300 rounded-xl p-4">
+            <h3 class="font-extrabold text-xs uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-2 mb-3">
+              🧒 Practice Together with Your Child
+            </h3>
+            <div id="p-child-grid" class="grid grid-cols-2 gap-2.5 mb-4"></div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+              <p class="font-bold text-slate-700">Ask your child:</p>
+              <p id="p-bridge-q" class="font-extrabold text-sm mt-0.5"></p>
+              <p class="font-bold text-slate-700 mt-2">Answer together:</p>
+              <p id="p-child-a" class="font-extrabold text-sm mt-0.5"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-300 pt-3 flex justify-between text-xs text-slate-600">
+          <span>Tip: Discuss the words in your home language first — bilingual brains are stronger!</span>
+          <span>Stars Earned: <strong id="p-stars-footer">0 ⭐</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TWO-GENERATION FAMILY CO-LEARNING MODULES (8 PRACTICAL TOPICS)
+    // =========================================================================
+    const COACH_TIPS = {
+      es: 'Su idioma natal es una fortaleza. Primero hablen sobre estas palabras en español y luego practiquen juntos las frases en inglés. Usted es el primer y mejor maestro de su hijo.',
+      ar: 'لغتك الأم هي مصدر قوة. ناقش هذه الكلمات مع طفلك بلغتك أولاً، ثم تدرّبا معاً على الجمل الإنجليزية. أنت المعلم الأول والأهم لطفلك.',
+      zh: '您的母语是孩子最大的优势。请先用中文和孩子讨论这些词汇，然后再一起练习英语句子。您是孩子最重要的人生导师。',
+      uk: 'Ваша рідна мова — це суперсила. Спочатку обговоріть ці слова українською, а потім разом потренуйтеся вимовляти фрази англійською. Ви — найкращий наставник для своєї дитини.',
+      vi: 'Ngôn ngữ mẹ đẻ của bạn là một thế mạnh. Hãy trò chuyện với con bằng tiếng Việt trước, sau đó cùng nhau luyện tập các câu tiếng Anh. Bạn chính là người thầy đầu tiên của con.',
+      prs: 'زبان مادری شما یک قدرت است. نخست درباره این کلمات به زبان خودتان با فرزندتان صحبت کنید و سپس جملات انگلیسی را با هم تمرین نمایید.',
+      ps: 'ستاسو مورنۍ ژبه یو لوی ځواک دی. لومړی د خپل ماشوم سره په خپله ژبه د دې کلمو په اړه خبرې وکړئ، او بیا په ګډه انګلیسي جملې تمرین کړئ.',
+      fr: 'Votre langue maternelle est une force. Discutez d’abord de ces mots en français avec votre enfant, puis pratiquez ensemble les phrases en anglais.',
+      pt: 'Seu idioma nativo é uma força. Primeiro conversem sobre essas palavras em português e depois pratiquem juntos as frases em inglês.',
+      tl: 'Ang iyong sariling wika ay isang kalakasan. Pag-usapan muna ang mga salitang ito sa inyong wika, pagkatapos ay magsanay nang magkasama sa Ingles.',
+      ko: '모국어는 큰 힘입니다. 먼저 한국어로 아이와 단어의 뜻을 이야기 나눈 뒤, 함께 영어 문장을 연습해 보세요. 부모님이 아이의 가장 훌륭한 선생님입니다.',
+      none: 'Your home language is a superpower. Talk about these ideas in your family’s language first, then practice the English phrases together!'
+    };
+
+    const FAMILY_TOPICS = [
+      {
+        id: 'school-morning',
+        badge: '🏫 School Morning',
+        emoji: '🏫',
+        title: 'Morning Routine & School Drop-Off',
+        context: 'Practical English for school mornings, attendance, and helping your child get ready.',
+        adultPhrases: [
+          {
+            en: 'Good morning. My child is ready for class.',
+            tr: { es: 'Buenos días. Mi hijo/a está listo/a para la clase.', ar: 'صباح الخير. طفلي مستعد للصف.', zh: '早上好。我的孩子准备好上课了。', uk: 'Доброго ранку. Моя дитина готова до занять.', vi: 'Chào buổi sáng. Con tôi đã sẵn sàng vào lớp.', prs: 'صبح بخیر. فرزندم برای صنف آماده است.', ps: 'سهار مو پخیر. زما ماشوم ټولګي ته چمتو دی.', fr: 'Bonjour. Mon enfant est prêt pour la classe.', pt: 'Bom dia. Meu filho/minha filha está pronto(a) para a aula.', tl: 'Magandang umaga. Handa na ang anak ko para sa klase.', ko: '좋은 아침입니다. 제 아이가 수업 준비가 되었습니다.' }
+          },
+          {
+            en: 'What time does school end today?',
+            tr: { es: '¿A qué hora termina la escuela hoy?', ar: 'متى ينتهي الدوام المدرسي اليوم؟', zh: '今天几点放学？', uk: 'О котрій годині сьогодні закінчуються уроки?', vi: 'Hôm nay mấy giờ tan học?', prs: 'امروز مکتب ساعت چند رخصت می‌شود؟', ps: 'نن ښوونځی څو بجې رخصتیږي؟', fr: 'À quelle heure l’école finit-elle aujourd’hui ?', pt: 'A que horas termina a aula hoje?', tl: 'Anong oras matatapos ang klase ngayon?', ko: '오늘 학교가 몇 시에 끝나나요?' }
+          },
+          {
+            en: 'My child will be absent today because of a doctor visit.',
+            tr: { es: 'Mi hijo/a faltará hoy por una cita médica.', ar: 'سيتغيب طفلي اليوم بسبب زيارة الطبيب.', zh: '我的孩子今天因为看医生要请假。', uk: 'Моя дитина сьогодні буде відсутня через візит до лікаря.', vi: 'Hôm nay con tôi xin nghỉ học vì đi khám bác sĩ.', prs: 'فرزندم امروز به دلیل رفتن نزد داکتر غیرحاضر است.', ps: 'زما ماشوم نن د ډاکټر د لیدنې له امله غیرحاضر دی.', fr: 'Mon enfant sera absent aujourd’hui pour un rendez-vous médical.', pt: 'Meu filho(a) faltará hoje por causa de uma consulta médica.', tl: 'Liliban ang anak ko ngayon dahil sa pagpunta sa doktor.', ko: '제 아이가 오늘 병원 진료 때문에 결석합니다.' }
+          }
+        ],
+        bridgeQuestion: 'What do you need in your backpack today?',
+        bridgeTr: { es: '¿Qué necesitas en tu mochila hoy?', ar: 'ماذا تحتاج في حقيبتك المدرسية اليوم؟', zh: '你今天书包里需要带什么？', uk: 'Що тобі потрібно сьогодні в рюкзаку?', vi: 'Hôm nay con cần gì trong ba lô?', prs: 'امروز در بکس مکتبت به چه چیزهایی نیاز داری؟', ps: 'نن ستا په بکس کې څه شیانو ته اړتیا ده؟', fr: 'De quoi as-tu besoin dans ton sac à dos aujourd’hui ?', pt: 'O que você precisa na sua mochila hoje?', tl: 'Ano ang kailangan mo sa iyong bag ngayon?', ko: '오늘 책가방에 무엇이 필요하니?' },
+        childWords: [
+          { word: 'backpack', emoji: '🎒', tr: { es: 'mochila', ar: 'حقيبة ظهر', zh: '书包', uk: 'рюкзак', vi: 'ba lô', prs: 'بکس مکتب', ps: 'بکس', fr: 'sac à dos', pt: 'mochila', tl: 'bag', ko: '책가방' } },
+          { word: 'lunchbox', emoji: '🍱', tr: { es: 'lonchera', ar: 'صندوق الغداء', zh: '午餐盒', uk: 'ланчбокс', vi: 'hộp cơm trưa', prs: 'ظرف نان چاشت', ps: 'د غرمې ډوډۍ بکس', fr: 'boîte à lunch', pt: 'lancheira', tl: 'baunan', ko: '도시락통' } },
+          { word: 'water bottle', emoji: '🧴', tr: { es: 'botella de agua', ar: 'زجاجة ماء', zh: '水瓶', uk: 'пляшка для води', vi: 'chai nước', prs: 'بوتل آب', ps: 'د اوبو بوتل', fr: 'bouteille d’eau', pt: 'garrafa de água', tl: 'botelya ng tubig', ko: '물병' } },
+          { word: 'notebook', emoji: '📓', tr: { es: 'cuaderno', ar: 'دفتر', zh: '笔记本', uk: 'зошит', vi: 'quyển vở', prs: 'کتابچه', ps: 'کتابچه', fr: 'cahier', pt: 'caderno', tl: 'kuwaderno', ko: '공책' } }
+        ],
+        childSentence: 'I have my backpack, lunchbox, and water bottle!'
+      },
+      {
+        id: 'health-nurse',
+        badge: '🩺 Health & Nurse',
+        emoji: '🩺',
+        title: 'Health, Doctor & School Nurse',
+        context: 'Clear, calm sentences to explain symptoms and ask medical questions.',
+        adultPhrases: [
+          {
+            en: 'My child is not feeling well today.',
+            tr: { es: 'Mi hijo/a no se siente bien hoy.', ar: 'طفلي لا يشعر أنه بخير اليوم.', zh: '我的孩子今天感觉不舒服。', uk: 'Моя дитина сьогодні погано почувається.', vi: 'Hôm nay con tôi cảm thấy không khỏe.', prs: 'فرزندم امروز احساس خوبی ندارد.', ps: 'زما ماشوم نن ښه احساس نه کوي.', fr: 'Mon enfant ne se sent pas bien aujourd’hui.', pt: 'Meu filho(a) não está se sentindo bem hoje.', tl: 'Hindi maganda ang pakiramdam ng anak ko ngayon.', ko: '제 아이가 오늘 몸이 좋지 않습니다.' }
+          },
+          {
+            en: 'Could you please write down the medicine instructions?',
+            tr: { es: '¿Podría escribir las instrucciones de la medicina, por favor?', ar: 'هل يمكنك كتابة تعليمات الدواء من فضلك؟', zh: '请您把用药说明写下来好吗？', uk: 'Чи не могли б ви записати інструкцію до ліків?', vi: 'Xin vui lòng viết ra hướng dẫn dùng thuốc được không?', prs: 'لطفاً رهنمای دوا را برایم بنویسید؟', ps: 'مهرباني وکړئ د درملو لارښوونې راته ولیکئ؟', fr: 'Pourriez-vous écrire les instructions pour le médicament ?', pt: 'Você poderia escrever as instruções do remédio, por favor?', tl: 'Maaari po bang isulat ang tagubilin sa gamot?', ko: '약 복용법을 적어 주실 수 있나요?' }
+          },
+          {
+            en: 'May we have an interpreter in my language, please?',
+            tr: { es: '¿Podemos tener un intérprete en mi idioma, por favor?', ar: 'هل يمكننا الحصول على مترجم بلغتي من فضلك؟', zh: '请问可以提供我母语的口译员吗？', uk: 'Чи можемо ми отримати перекладача моєю мовою?', vi: 'Xin vui lòng cho chúng tôi người phiên dịch tiếng của tôi?', prs: 'لطفاً آیا می‌توانیم یک ترجمان به زبان خودم داشته باشیم؟', ps: 'مهرباني وکړئ زما په ژبه یو ژباړن راکړئ؟', fr: 'Pouvons-nous avoir un interprète dans ma langue, s’il vous plaît ?', pt: 'Podemos ter um intérprete no meu idioma, por favor?', tl: 'Maaari ba kaming magkaroon ng interpreter sa aking wika?', ko: '제 모국어 통역사를 요청할 수 있을까요?' }
+          }
+        ],
+        bridgeQuestion: 'How does your body feel right now?',
+        bridgeTr: { es: '¿Cómo se siente tu cuerpo ahora mismo?', ar: 'كيف يشعر جسمك الآن؟', zh: '你现在身体感觉怎么样？', uk: 'Як почувається твоє тіло зараз?', vi: 'Bây giờ cơ thể con cảm thấy thế nào?', prs: 'همین حالا بدنت چه احساسی دارد؟', ps: 'همدا اوس ستا بدن څنګه احساس کوي؟', fr: 'Comment se sent ton corps en ce moment ?', pt: 'Como seu corpo está se sentindo agora?', tl: 'Ano ang pakiramdam ng katawan mo ngayon?', ko: '지금 몸이 어떠니?' },
+        childWords: [
+          { word: 'headache', emoji: '🤕', tr: { es: 'dolor de cabeza', ar: 'صداع', zh: '头痛', uk: 'головний біль', vi: 'đau đầu', prs: 'سردردی', ps: 'سر درد', fr: 'mal de tête', pt: 'dor de cabeça', tl: 'sakit ng ulo', ko: '두통' } },
+          { word: 'stomachache', emoji: '🤢', tr: { es: 'dolor de estómago', ar: 'ألم في المعدة', zh: '肚子痛', uk: 'біль у животі', vi: 'đau bụng', prs: 'دل‌دردی', ps: 'د خیټې درد', fr: 'mal au ventre', pt: 'dor de barriga', tl: 'sakit ng tiyan', ko: '복통' } },
+          { word: 'fever', emoji: '🤒', tr: { es: 'fiebre', ar: 'حمى', zh: '发烧', uk: 'температура / жар', vi: 'sốt', prs: 'تب', ps: 'تبه', fr: 'fièvre', pt: 'febre', tl: 'lagnat', ko: '열' } },
+          { word: 'healthy', emoji: '💪', tr: { es: 'saludable / bien', ar: 'بصحة جيدة', zh: '健康的', uk: 'здоровий', vi: 'khỏe mạnh', prs: 'صحتمند', ps: 'روغ', fr: 'en bonne santé', pt: 'saudável', tl: 'malusog', ko: '건강한' } }
+        ],
+        childSentence: 'I feel healthy and strong today!'
+      },
+      {
+        id: 'teacher-talk',
+        badge: '🤝 Teacher & School',
+        emoji: '🤝',
+        title: 'Talking with Teachers & School Staff',
+        context: 'Confident English phrases for conferences, homework, and school communication.',
+        adultPhrases: [
+          {
+            en: 'Thank you for helping my child learn English.',
+            tr: { es: 'Gracias por ayudar a mi hijo/a a aprender inglés.', ar: 'شكراً لمساعدة طفلي على تعلم اللغة الإنجليزية.', zh: '谢谢您帮助我的孩子学习英语。', uk: 'Дякую, що допомагаєте моїй дитині вивчати англійську.', vi: 'Cảm ơn thầy/cô đã giúp con tôi học tiếng Anh.', prs: 'تشکر که به فرزندم در یادگیری انگلیسی کمک می‌کنید.', ps: 'مننه چې زما ماشوم سره د انګلیسي په زده کړه کې مرسته کوئ.', fr: 'Merci d’aider mon enfant à apprendre l’anglais.', pt: 'Obrigado(a) por ajudar meu filho(a) a aprender inglês.', tl: 'Salamat sa pagtulong sa anak ko na matuto ng Ingles.', ko: '제 아이가 영어를 배우도록 도와주셔서 감사합니다.' }
+          },
+          {
+            en: 'How can I help my child practice at home?',
+            tr: { es: '¿Cómo puedo ayudar a mi hijo/a a practicar en casa?', ar: 'كيف يمكنني مساعدة طفلي على التدرب في المنزل؟', zh: '我在家可以怎样帮助孩子练习？', uk: 'Як я можу допомогти дитині займатися вдома?', vi: 'Tôi có thể giúp con luyện tập ở nhà bằng cách nào?', prs: 'چگونه می‌توانم به فرزندم در خانه برای تمرین کمک کنم؟', ps: 'زه څنګه کولی شم په کور کې له خپل ماشوم سره د تمرین په برخه کې مرسته وکړم؟', fr: 'Comment puis-je aider mon enfant à s’entraîner à la maison ?', pt: 'Como posso ajudar meu filho(a) a praticar em casa?', tl: 'Paano ko matutulungan ang anak ko na magsanay sa bahay?', ko: '집에서 아이의 연습을 어떻게 도울 수 있을까요?' }
+          },
+          {
+            en: 'Could you please speak a little slower?',
+            tr: { es: '¿Podría hablar un poco más despacio, por favor?', ar: 'هل يمكنك التحدث ببطء أكثر قليلاً من فضلك؟', zh: '请您说慢一点好吗？', uk: 'Чи не могли б ви говорити трохи повільніше?', vi: 'Xin vui lòng nói chậm hơn một chút được không?', prs: 'لطفاً آیا می‌توانید کمی آهسته‌تر صحبت کنید؟', ps: 'مهرباني وکړئ لږ ورو خبرې وکړئ؟', fr: 'Pourriez-vous parler un peu plus lentement, s’il vous plaît ?', pt: 'Você poderia falar um pouco mais devagar, por favor?', tl: 'Maaari po bang magsalita nang medyo mas mabagal?', ko: '조금만 더 천천히 말씀해 주시겠어요?' }
+          }
+        ],
+        bridgeQuestion: 'What did you read or learn at school today?',
+        bridgeTr: { es: '¿Qué leíste o aprendiste en la escuela hoy?', ar: 'ماذا قرأت أو تعلمت في المدرسة اليوم؟', zh: '你今天在学校读了什么或学了什么？', uk: 'Що ти сьогодні читав або вивчав у школі?', vi: 'Hôm nay con đã đọc hoặc học được gì ở trường?', prs: 'امروز در مکتب چه خواندی یا چه یاد گرفتی؟', ps: 'نن دې په ښوونځي کې څه ولوستل یا څه زده کړل؟', fr: 'Qu’as-tu lu ou appris à l’école aujourd’hui ?', pt: 'O que você leu ou aprendeu na escola hoje?', tl: 'Ano ang binasa o natutunan mo sa paaralan ngayon?', ko: '오늘 학교에서 무엇을 읽거나 배웠니?' },
+        childWords: [
+          { word: 'reading', emoji: '📖', tr: { es: 'lectura', ar: 'القراءة', zh: '阅读', uk: 'читання', vi: 'đọc sách', prs: 'خواندن', ps: 'لوستل', fr: 'lecture', pt: 'leitura', tl: 'pagbabasa', ko: '읽기' } },
+          { word: 'math', emoji: '🔢', tr: { es: 'matemáticas', ar: 'الرياضيات', zh: '数学', uk: 'математика', vi: 'toán học', prs: 'ریاضی', ps: 'ریاضي', fr: 'mathématiques', pt: 'matemática', tl: 'matematika', ko: '수학' } },
+          { word: 'science', emoji: '🔬', tr: { es: 'ciencias', ar: 'العلوم', zh: '科学', uk: 'наука / природознавство', vi: 'khoa học', prs: 'ساینس', ps: 'ساینس', fr: 'sciences', pt: 'ciências', tl: 'agham', ko: '과학' } },
+          { word: 'friends', emoji: '👫', tr: { es: 'amigos', ar: 'أصدقاء', zh: '朋友', uk: 'друзі', vi: 'bạn bè', prs: 'دوستان', ps: 'ملګري', fr: 'amis', pt: 'amigos', tl: 'mga kaibigan', ko: '친구들' } }
+        ],
+        childSentence: 'Today I practiced reading and math with my friends!'
+      },
+      {
+        id: 'market-food',
+        badge: '🛒 Market & Food',
+        emoji: '🛒',
+        title: 'Grocery Store & Healthy Meals',
+        context: 'Everyday shopping phrases for adults paired with healthy food vocabulary for kids.',
+        adultPhrases: [
+          {
+            en: 'Excuse me, where can I find fresh fruit and vegetables?',
+            tr: { es: 'Disculpe, ¿dónde puedo encontrar frutas y verduras frescas?', ar: 'عفواً، أين يمكنني أن أجد الفواكه والخضروات الطازجة؟', zh: '请问新鲜水果和蔬菜在哪里？', uk: 'Вибачте, де я можу знайти свіжі фрукти та овочі?', vi: 'Xin lỗi, tôi có thể tìm trái cây và rau tươi ở đâu?', prs: 'ببخشید، میوه و سبزیجات تازه را در کجا پیدا کرده می‌توانم؟', ps: 'بخښنه غواړم، تازه میوې او سبزیجات چیرته موندلی شم؟', fr: 'Excusez-moi, où puis-je trouver des fruits et légumes frais ?', pt: 'Com licença, onde posso encontrar frutas e verduras frescas?', tl: 'Paumanhin, saan ko mahahanap ang sariwang prutas at gulay?', ko: '실례합니다, 신선한 과일과 채소는 어디에 있나요?' }
+          },
+          {
+            en: 'How much does this cost per pound?',
+            tr: { es: '¿Cuánto cuesta esto por libra?', ar: 'كم يكلف هذا للرطل الواحد؟', zh: '这个每磅多少钱？', uk: 'Скільки це коштує за фунт?', vi: 'Cái này giá bao nhiêu một pound?', prs: 'قیمت این فی پوند چند است؟', ps: 'د دې بیه په یو پونډ څومره ده؟', fr: 'Combien coûte ceci par livre ?', pt: 'Quanto custa isso por libra?', tl: 'Magkano ito bawat libra?', ko: '이것은 파운드당 얼마인가요?' }
+          },
+          {
+            en: 'I would like to pay by card, please.',
+            tr: { es: 'Me gustaría pagar con tarjeta, por favor.', ar: 'أود الدفع بالبطاقة من فضلك.', zh: '我想用银行卡支付。', uk: 'Я хотів би оплатити карткою, будь ласка.', vi: 'Tôi muốn thanh toán bằng thẻ.', prs: 'می‌خواهم با کارت پرداخت کنم، لطفاً.', ps: 'زه غواړم په کارت پیسې ورکړم، مهرباني وکړئ.', fr: 'Je voudrais payer par carte, s’il vous plaît.', pt: 'Gostaria de pagar com cartão, por favor.', tl: 'Gusto kong magbayad gamit ang card, pakiusap.', ko: '카드로 계산하고 싶습니다.' }
+          }
+        ],
+        bridgeQuestion: 'Which healthy snack would you like for lunch?',
+        bridgeTr: { es: '¿Qué merienda saludable te gustaría para el almuerzo?', ar: 'أي وجبة خفيفة صحية تود للغداء؟', zh: '你午餐想要哪种健康零食？', uk: 'Який корисний перекус ти хочеш на обід?', vi: 'Con thích món ăn nhẹ lành mạnh nào cho bữa trưa?', prs: 'برای نان چاشت کدام خوراکه صحی را دوست داری؟', ps: 'د غرمې ډوډۍ لپاره کومه صحي ناشته خوښوې؟', fr: 'Quelle collation saine aimerais-tu pour le déjeuner ?', pt: 'Qual lanche saudável você gostaria para o almoço?', tl: 'Aling masustansyang meryenda ang gusto mo para sa tanghalian?', ko: '점심으로 어떤 건강한 간식을 먹고 싶니?' },
+        childWords: [
+          { word: 'apples', emoji: '🍎', tr: { es: 'manzanas', ar: 'تفاح', zh: '苹果', uk: 'яблука', vi: 'táo', prs: 'سیب', ps: 'مڼې', fr: 'pommes', pt: 'maçãs', tl: 'mansanas', ko: '사과' } },
+          { word: 'bananas', emoji: '🍌', tr: { es: 'plátanos / bananas', ar: 'موز', zh: '香蕉', uk: 'банани', vi: 'chuối', prs: 'کیله', ps: 'کیلې', fr: 'bananes', pt: 'bananas', tl: 'saging', ko: '바나나' } },
+          { word: 'carrots', emoji: '🥕', tr: { es: 'zanahorias', ar: 'جزر', zh: '胡萝卜', uk: 'морква', vi: 'cà rốt', prs: 'زردک', ps: 'ګازرې', fr: 'carottes', pt: 'cenouras', tl: 'karot', ko: '당근' } },
+          { word: 'rice & beans', emoji: '🍚', tr: { es: 'arroz y frijoles', ar: 'أرز وفاصوليا', zh: '米饭和豆子', uk: 'рис і квасоля', vi: 'cơm và đậu', prs: 'برنج و لوبیا', ps: 'وریجې او لوبیا', fr: 'riz et haricots', pt: 'arroz e feijão', tl: 'kanin at beans', ko: '밥과 콩' } }
+        ],
+        childSentence: 'I would like apples, carrots, and rice with beans!'
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & STORAGE
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+
+    function getStoredStars() {
+      try {
+        return parseInt(localStorage.getItem('ell_family_stars') || '0', 10) || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function setStoredStars(val) {
+      try {
+        localStorage.setItem('ell_family_stars', String(val));
+      } catch (e) {}
+    }
+
+    let state = {
+      lang: urlParams.get('lang') || 'es',
+      speed: 0.75,
+      topicIndex: 0,
+      stars: getStoredStars(),
+      customTopic: null
+    };
+
+    if (!COACH_TIPS[state.lang]) {
+      state.lang = 'es';
+    }
+
+    // Check URL for Teacher Custom Family Lesson (?c=...)
+    const encodedCustom = urlParams.get('c');
+    if (encodedCustom) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(encodedCustom))));
+        if (parsed && parsed.title && parsed.adultPhrases) {
+          state.customTopic = parsed;
+        }
+      } catch (e) {
+        console.warn('Invalid custom family link.');
+      }
+    }
+
+    // =========================================================================
+    // 3. TOAST & SPEECH HELPERS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-800 text-white border-emerald-700'
+        : 'bg-slate-900 text-white border-slate-700';
+      toast.className = `${colors} border px-4 py-2.5 rounded-2xl shadow-lg text-sm font-bold text-center transition-all duration-300 opacity-0 -translate-y-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.remove('opacity-0', '-translate-y-2'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    function speakText(text, rate = state.speed, onEnd = null) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech audio is not supported in this browser.');
+        if (onEnd) onEnd();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      utterance.pitch = 1.0;
+      utterance.onend = () => { if (onEnd) onEnd(); };
+      utterance.onerror = () => { if (onEnd) onEnd(); };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function getActiveTopic() {
+      return state.customTopic || FAMILY_TOPICS[state.topicIndex];
+    }
+
+    // =========================================================================
+    // 4. RENDER UI
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('lang-select').value = state.lang;
+      document.getElementById('star-count').textContent = state.stars;
+      document.getElementById('modal-star-count').textContent = state.stars;
+
+      // Speed buttons
+      const btnSlow = document.getElementById('btn-speed-slow');
+      const btnNorm = document.getElementById('btn-speed-normal');
+      if (state.speed === 0.75) {
+        btnSlow.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer';
+        btnNorm.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 cursor-pointer';
+      } else {
+        btnNorm.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer';
+        btnSlow.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 cursor-pointer';
+      }
+
+      // Parent Coaching Tip in Home Language
+      const coachBody = document.getElementById('coach-body');
+      coachBody.textContent = COACH_TIPS[state.lang] || COACH_TIPS.none;
+      coachBody.dir = ['ar', 'prs', 'ps'].includes(state.lang) ? 'rtl' : 'ltr';
+
+      // Topic Pills
+      const pills = document.getElementById('topic-pills');
+      pills.innerHTML = '';
+      document.getElementById('custom-badge').classList.toggle('hidden', !state.customTopic);
+
+      FAMILY_TOPICS.forEach((topic, idx) => {
+        const isSelected = !state.customTopic && state.topicIndex === idx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isSelected
+          ? 'bg-slate-900 text-white font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm shadow-sm transition cursor-pointer text-center'
+          : 'bg-white hover:bg-amber-50 text-slate-800 border border-stone-200 font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm transition cursor-pointer text-center';
+        btn.textContent = topic.badge;
+        btn.onclick = () => {
+          state.customTopic = null;
+          state.topicIndex = idx;
+          document.getElementById('child-mic-feedback').textContent = '';
+          renderAll();
+        };
+        pills.appendChild(btn);
+      });
+
+      const active = getActiveTopic();
+      document.getElementById('topic-emoji').textContent = active.emoji || '👨‍👩‍👧‍👦';
+      document.getElementById('topic-title-text').textContent = active.title;
+      document.getElementById('topic-context').textContent = active.context || 'Practice these practical everyday sentences together.';
+
+      // Render Lane A: Adult Practical Phrases
+      const adultList = document.getElementById('adult-phrases-list');
+      adultList.innerHTML = '';
+      (active.adultPhrases || []).forEach((item) => {
+        const trText = (state.lang !== 'none' && item.tr && item.tr[state.lang]) ? item.tr[state.lang] : '';
+        const card = document.createElement('div');
+        card.className = 'bg-[#FAF8F5] border border-stone-200/90 rounded-2xl p-4 flex items-center justify-between gap-3';
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'flex-1';
+        textWrap.innerHTML = `
+          <p class="font-extrabold text-base sm:text-lg text-slate-900 leading-snug">${item.en}</p>
+          ${trText ? `<p class="text-sm text-indigo-900 font-medium mt-1" dir="${['ar', 'prs', 'ps'].includes(state.lang) ? 'rtl' : 'ltr'}">${trText}</p>` : ''}
+        `;
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'bg-white hover:bg-amber-50 active:scale-95 border border-stone-300 text-slate-900 font-bold px-3.5 py-2.5 rounded-xl text-sm shrink-0 transition flex items-center gap-1.5 cursor-pointer';
+        playBtn.innerHTML = '<span>🔊</span><span>Listen</span>';
+        playBtn.onclick = () => {
+          card.classList.add('ring-2', 'ring-amber-400');
+          speakText(item.en, state.speed, () => card.classList.remove('ring-2', 'ring-amber-400'));
+        };
+
+        card.appendChild(textWrap);
+        card.appendChild(playBtn);
+        adultList.appendChild(card);
+      });
+
+      // Bridge Question
+      document.getElementById('bridge-english').textContent = `"${active.bridgeQuestion}"`;
+      const bridgeTr = (state.lang !== 'none' && active.bridgeTr && active.bridgeTr[state.lang]) ? active.bridgeTr[state.lang] : '';
+      const bridgeTrEl = document.getElementById('bridge-translation');
+      bridgeTrEl.textContent = bridgeTr;
+      bridgeTrEl.dir = ['ar', 'prs', 'ps'].includes(state.lang) ? 'rtl' : 'ltr';
+
+      document.getElementById('btn-speak-bridge').onclick = () => speakText(active.bridgeQuestion, state.speed);
+
+      // Render Lane B: Child Picture Cards
+      const childGrid = document.getElementById('child-cards-grid');
+      childGrid.innerHTML = '';
+      (active.childWords || []).forEach((cw) => {
+        const cwTr = (state.lang !== 'none' && cw.tr && cw.tr[state.lang]) ? cw.tr[state.lang] : '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bg-[#FAF8F5] hover:bg-amber-50 active:scale-95 border border-stone-200/90 rounded-2xl p-3.5 text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer';
+        btn.innerHTML = `
+          <span class="text-3xl">${cw.emoji || '🌟'}</span>
+          <span class="child-font font-extrabold text-base text-slate-900">${cw.word}</span>
+          ${cwTr ? `<span class="text-xs font-semibold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-lg">${cwTr}</span>` : '<span class="text-[11px] text-slate-500">🔊 Tap</span>'}
+        `;
+        btn.onclick = () => {
+          btn.classList.add('ring-2', 'ring-amber-400');
+          speakText(cw.word, state.speed, () => btn.classList.remove('ring-2', 'ring-amber-400'));
+        };
+        childGrid.appendChild(btn);
+      });
+
+      // Child Answer Sentence
+      document.getElementById('child-sentence-display').textContent = `"${active.childSentence}"`;
+      document.getElementById('btn-speak-child-sentence').onclick = () => speakText(active.childSentence, state.speed);
+
+      // Update Printable Fridge Sheet
+      renderPrintSheet(active);
+    }
+
+    function renderPrintSheet(active) {
+      const todayStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      document.getElementById('p-topic-title').textContent = active.title;
+      document.getElementById('p-date-display').textContent = todayStr;
+      document.getElementById('p-stars-footer').textContent = `${state.stars} ⭐`;
+
+      const adultUl = document.getElementById('p-adult-list');
+      adultUl.innerHTML = '';
+      (active.adultPhrases || []).forEach((p) => {
+        const trText = (state.lang !== 'none' && p.tr && p.tr[state.lang]) ? p.tr[state.lang] : '';
+        const li = document.createElement('li');
+        li.className = 'border-b border-slate-100 pb-2';
+        li.innerHTML = `
+          <p class="font-bold text-slate-900">• ${p.en}</p>
+          ${trText ? `<p class="text-xs text-slate-600 mt-0.5">${trText}</p>` : ''}
+        `;
+        adultUl.appendChild(li);
+      });
+
+      const cGrid = document.getElementById('p-child-grid');
+      cGrid.innerHTML = '';
+      (active.childWords || []).forEach((cw) => {
+        const cwTr = (state.lang !== 'none' && cw.tr && cw.tr[state.lang]) ? cw.tr[state.lang] : '';
+        const div = document.createElement('div');
+        div.className = 'border border-slate-200 rounded-lg p-2 text-center';
+        div.innerHTML = `
+          <div class="text-xl">${cw.emoji || ''}</div>
+          <div class="font-bold text-xs">${cw.word}</div>
+          ${cwTr ? `<div class="text-[10px] text-slate-500">${cwTr}</div>` : ''}
+        `;
+        cGrid.appendChild(div);
+      });
+
+      document.getElementById('p-bridge-q').textContent = `"${active.bridgeQuestion}"`;
+      document.getElementById('p-child-a').textContent = `"${active.childSentence}"`;
+    }
+
+    // =========================================================================
+    // 5. EVENTS: LANGUAGE, SPEED, MIC PRACTICE, STARS, PRINT & TEACHER DRAWER
+    // =========================================================================
+    document.getElementById('lang-select').onchange = (e) => {
+      state.lang = e.target.value;
+      renderAll();
+    };
+
+    document.getElementById('btn-speed-slow').onclick = () => { state.speed = 0.75; renderAll(); };
+    document.getElementById('btn-speed-normal').onclick = () => { state.speed = 1.0; renderAll(); };
+
+    document.getElementById('btn-child-mic').onclick = () => {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('Microphone practice works best in Google Chrome or Edge.');
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      const label = document.getElementById('child-mic-label');
+      const feedback = document.getElementById('child-mic-feedback');
+      label.textContent = 'Listening...';
+      feedback.textContent = '';
+
+      rec.onresult = (event) => {
+        const spoken = event.results[0][0].transcript;
+        feedback.textContent = `Great job! Heard: "${spoken}" 🎉`;
+        showToast('Wonderful speaking together!', 'success');
+      };
+      rec.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          feedback.textContent = 'Mic blocked—open on live GitHub Pages URL and allow mic access.';
+        } else {
+          feedback.textContent = 'Try tapping "Say It Together" again close to the mic.';
+        }
+      };
+      rec.onend = () => { label.textContent = 'Say It Together'; };
+      try { rec.start(); } catch (e) { label.textContent = 'Say It Together'; }
+    };
+
+    document.getElementById('btn-complete-family-topic').onclick = () => {
+      state.stars += 1;
+      setStoredStars(state.stars);
+      renderAll();
+      showToast('⭐ +1 Family Star earned together!', 'success');
+    };
+
+    // Print Modal Events
+    document.getElementById('open-print-btn').onclick = () => {
+      renderAll();
+      document.getElementById('print-modal').classList.remove('hidden');
+    };
+    document.getElementById('close-print-btn').onclick = () => document.getElementById('print-modal').classList.add('hidden');
+    document.getElementById('trigger-print-btn').onclick = () => window.print();
+
+    document.getElementById('family-name-input').oninput = (e) => {
+      const val = e.target.value.trim();
+      document.getElementById('p-family-display').textContent = val || '_____________________';
+    };
+
+    // Teacher Customizer Events
+    document.getElementById('toggle-teacher-btn').onclick = () => {
+      document.getElementById('teacher-drawer').classList.toggle('hidden');
+    };
+
+    function parseTeacherFamilyTopic() {
+      const title = document.getElementById('t-title').value.trim();
+      const bridgeQuestion = document.getElementById('t-question').value.trim() || 'What did you learn today?';
+      const rawAdult = document.getElementById('t-adult-phrases').value.trim();
+      const rawChildWords = document.getElementById('t-child-words').value.trim();
+      const childSentence = document.getElementById('t-child-sentence').value.trim() || 'I learned new words today!';
+
+      if (!title || !rawAdult) {
+        showToast('Please enter a topic title and at least one adult sentence.');
+        return null;
+      }
+
+      const adultPhrases = rawAdult.split('|').map((s) => ({
+        en: s.trim(),
+        tr: {}
+      })).filter((item) => item.en);
+
+      const childWords = rawChildWords
+        ? rawChildWords.split(',').map((entry) => {
+            const [w, em] = entry.trim().split(':');
+            return { word: (w || '').trim(), emoji: (em || '🌟').trim(), tr: {} };
+          }).filter((cw) => cw.word)
+        : [{ word: 'school', emoji: '🏫', tr: {} }];
+
+      return {
+        id: 'custom',
+        badge: 'Class Family Topic',
+        emoji: '👨‍👩‍👧‍👦',
+        title,
+        context: 'Custom family practice lesson shared by your teacher.',
+        adultPhrases,
+        bridgeQuestion,
+        bridgeTr: {},
+        childWords,
+        childSentence
+      };
+    }
+
+    document.getElementById('t-apply-btn').onclick = () => {
+      const custom = parseTeacherFamilyTopic();
+      if (!custom) return;
+      state.customTopic = custom;
+      renderAll();
+      showToast('Custom family topic loaded!', 'success');
+    };
+
+    document.getElementById('t-copy-link-btn').onclick = () => {
+      const custom = parseTeacherFamilyTopic();
+      if (!custom) return;
+      state.customTopic = custom;
+      renderAll();
+
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(custom))));
+      const shareUrl = `${window.location.origin}${window.location.pathname}?lang=${state.lang}&c=${encodeURIComponent(encoded)}`;
+
+      const temp = document.createElement('input');
+      temp.value = shareUrl;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('🔗 Family class link copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Family link ready in address bar.');
+      }
+      document.body.removeChild(temp);
+
+      try {
+        window.history.replaceState({}, '', `?lang=${state.lang}&c=${encodeURIComponent(encoded)}`);
+      } catch (e) {}
+    };
+
+    document.getElementById('t-reset-btn').onclick = () => {
+      state.customTopic = null;
+      state.topicIndex = 0;
+      try {
+        window.history.replaceState({}, '', `${window.location.pathname}?lang=${state.lang}`);
+      } catch (e) {}
+      renderAll();
+      showToast('Reset to built-in family topics.');
+    };
+
+    // Initial Render
+    renderAll();
+  </script>
+</body>
+</html>
